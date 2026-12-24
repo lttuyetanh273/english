@@ -58,7 +58,7 @@ module.exports = async function handler(req, res) {
 
     if (req.method === 'DELETE') {
       if (!requireAdmin(req, res)) return;
-      const id = req.body?.id;
+      const id = req.query?.id || req.body?.id;
       if (!UUID.test(id || '')) return sendJson(res, 400, { error: 'A valid test id is required.' });
       const rows = await sql`DELETE FROM tests WHERE id = ${id}::uuid RETURNING id, name`;
       if (!rows.length) return sendJson(res, 404, { error: 'Test not found.' });
