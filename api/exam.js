@@ -68,14 +68,15 @@ function normalizeRecord(record) {
       question: String(item.question ?? item.q ?? item.prompt ?? ''),
       choices: choiceList(item.choices),
       answer: item.correctAnswer ?? item.answer ?? (rawQuestions.length === 1 ? payload.answerKey : null),
-      explanation: String(item.explanation ?? payload.explanation ?? ''),
+      explanation: String(item.explanation ?? ''),
     }))
-    : parseManual(payload.manualContent, rangeStart).map(item => {
-      return { ...item, answer: payload.answerKey, explanation: String(payload.explanation || '') };
-    });
+    : parseManual(payload.manualContent, rangeStart).map(item => ({ ...item, answer: payload.answerKey, explanation: '' }));
 
   return items.map(item => ({
     part: Number(record.part),
+    groupId: record.id,
+    groupRange: String(record.questionRange || item.number),
+    questionRange: String(record.questionRange || item.number),
     number: item.number,
     question: item.question,
     choices: item.choices,
@@ -86,12 +87,13 @@ function normalizeRecord(record) {
     documents: documentAssets.map(asset => ({ pathname: asset.pathname, contentType: asset.contentType || '', name: asset.name || '' })),
     correctIndex: letterIndex(item.answer),
     explanation: item.explanation,
+    sharedExplanation: String(payload.explanation || ''),
   })).filter(item => Number.isInteger(item.number) && item.question.trim());
 }
 
 async function readQuestions(sql, testId) {
   const rows = await sql`
-    SELECT part, question_range AS "questionRange", payload
+    SELECT id, part, question_range AS "questionRange", payload
     FROM content_records
     WHERE test_id = ${testId}::uuid
     ORDER BY part, sort_order, created_at DESC
@@ -124,7 +126,7 @@ module.exports = async function handler(req, res) {
           url: await signedMediaUrl(asset.pathname),
         }))),
       })));
-      return sendJson(res, 200, output.map(({ correctIndex, explanation, audioPath, ...question }) => question));
+      return sendJson(res, 200, output.map(({ correctIndex, explanation, sharedExplanation, audioPath, ...question }) => question));
     }
 
     if (req.method === 'POST') {
@@ -142,6 +144,9 @@ module.exports = async function handler(req, res) {
         return {
           number: question.number,
           part: question.part,
+          groupId: question.groupId,
+          groupRange: question.groupRange,
+          questionRange: question.questionRange,
           question: question.question,
           choices: question.choices,
           userAnswer: selected < 0 ? null : LETTERS[selected],
@@ -149,6 +154,7 @@ module.exports = async function handler(req, res) {
           userChoice: selected < 0 ? null : question.choices[selected],
           correctChoice: question.choices[question.correctIndex],
           explanation: question.explanation,
+          sharedExplanation: question.sharedExplanation,
           passage: question.passage,
         };
       });
