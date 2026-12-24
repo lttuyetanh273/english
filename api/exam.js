@@ -134,35 +134,33 @@ module.exports = async function handler(req, res) {
       if (!submitted || typeof submitted !== 'object' || Array.isArray(submitted)) {
         return sendJson(res, 400, { error: 'An answers object is required.' });
       }
-      const questions = await readQuestions(sql, testId);
-      const correctQuestions = questions.filter(question => question.correctIndex >= 0);
-      const wrong = correctQuestions.filter(question => {
-        const selected = letterIndex(submitted[question.number]);
-        return selected !== question.correctIndex;
-      }).map(question => {
+      const parts = Array.isArray(req.body?.parts) ? req.body.parts.map(Number) : [];
+      const questions = (await readQuestions(sql, testId))
+        .filter(question => !parts.length || parts.includes(question.part));
+      const review = questions.filter(question => question.correctIndex >= 0).map(question => {
         const selected = letterIndex(submitted[question.number]);
         return {
           number: question.number,
           part: question.part,
-          groupId: question.groupId,
-          groupRange: question.groupRange,
-          questionRange: question.questionRange,
           question: question.question,
           choices: question.choices,
+          isCorrect: selected === question.correctIndex,
           userAnswer: selected < 0 ? null : LETTERS[selected],
           correctAnswer: LETTERS[question.correctIndex],
           userChoice: selected < 0 ? null : question.choices[selected],
           correctChoice: question.choices[question.correctIndex],
           explanation: question.explanation,
           sharedExplanation: question.sharedExplanation,
+          groupId: question.groupId,
+          groupRange: question.groupRange,
           passage: question.passage,
         };
       });
       return sendJson(res, 200, {
-        score: correctQuestions.length - wrong.length,
+        score: review.filter(item => item.isCorrect).length,
         total: questions.length,
-        graded: correctQuestions.length,
-        wrong,
+        graded: review.length,
+        review,
       });
     }
 
