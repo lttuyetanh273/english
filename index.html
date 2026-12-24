@@ -48,9 +48,15 @@
 .stimulus-audio{display:block;width:100%;max-width:760px;margin:0;}
 .stimulus-question{font-size:20px;font-weight:650;line-height:1.5;color:#17243a;}
 @media(max-width:760px){.exam-body .stimulus{padding:20px 18px}.stimulus-image{max-height:48vh}.stimulus-text{font-size:16px}}
+</style><style>
+.admin-row .admin-row-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.btn-danger{border:1px solid #e8b8b8;background:#fff4f4;color:#b42318;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn-danger:hover{background:#ffe8e8}
+.delete-warning{margin:0;color:#6b7280;line-height:1.55}
+@media(max-width:640px){.admin-row .admin-row-actions{width:100%;justify-content:flex-start}.admin-row-actions button{flex:1 1 auto}}
 </style></head>
 <body>
-<header class="topbar"><div class="logo">toeic<span>practice</span></div><nav class="nav"><button class="active" onclick="showView('practice',this)">Luyện đề</button><button onclick="showView('manage',this)">Quản lý</button></nav></header>
+<header class="topbar"><div class="logo">toeic<span>practice</span></div><nav class="nav"><button class="active" onclick="showView('practice',this)">Luy&#7879;n &#273;&#7873;</button><button onclick="showView('manage',this)">Qu&#7843;n l&#253;</button></nav></header>
 <main id="catalogView" class="container"><h1 class="page-heading">Thư viện đề thi</h1><p class="subheading">Chọn bộ đề và bài test bạn muốn thực hiện.</p><div id="setTabs" class="set-tabs"></div><div id="testCards" class="tests"></div></main>
 <main id="manageView" class="container hidden"><div class="manage-heading"><div><h1 class="page-heading">Qu&#7843;n l&#253;</h1><p class="subheading">Qu&#7843;n l&#253; n&#7897;i dung v&#224; d&#7919; li&#7879;u &#273;&#7873; thi.</p></div></div><div class="admin-tabs"><button class="admin-tab active" onclick="adminTab('sets',this)">B&#7897; &#273;&#7873;</button><button class="admin-tab" onclick="adminTab('tests',this)">B&#224;i test</button><button class="admin-tab" onclick="adminTab('import',this)">Nh&#7853;p n&#7897;i dung &#273;&#7873;</button></div><section id="adminContent"></section></main>
 <div id="modalRoot"></div><div id="adminModalRoot"></div><main id="examView" class="exam hidden"></main><main id="resultView" class="hidden"></main>
@@ -71,6 +77,12 @@ function submitExam(){clearInterval(timer);let total=selectedParts.reduce((n,p)=
 function showView(name,btn){if(name==='manage')renderManage();document.querySelector('#catalogView').classList.toggle('hidden',name!=='practice');document.querySelector('#manageView').classList.toggle('hidden',name!=='manage');document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}function adminTab(tab,button){document.querySelectorAll('.admin-tab').forEach(x=>x.classList.remove('active'));if(button)button.classList.add('active');let c=document.querySelector('#adminContent');if(tab==='sets'){c.innerHTML=`<div class="admin-toolbar"><div><h2>B&#7897; &#273;&#7873;</h2><p>T&#7841;o ho&#7863;c ch&#7881;nh s&#7917;a c&#225;c b&#7897; &#273;&#7873; TOEIC.</p></div><button class="btn-outline" onclick="openCreate('set')">+ T&#7841;o b&#7897; &#273;&#7873;</button></div>${adminSets.map(x=>`<article class="admin-row"><div><b>${x}</b><small>10 b&#224;i test</small></div><button class="btn-outline" onclick="adminTab('tests')">B&#224;i test</button></article>`).join('')}`}else if(tab==='tests'){c.innerHTML=`<div class="admin-toolbar"><div><h2>B&#224;i test</h2><p>Ch&#7885;n b&#7897; &#273;&#7873;, sau &#273;&#243; t&#7841;o ho&#7863;c s&#7917;a Test 01, Test 02...</p></div><button class="btn-outline" onclick="openCreate('test')">+ T&#7841;o b&#224;i test</button></div><label class="admin-label">B&#7897; &#273;&#7873; <select class="admin-select" id="adminSetSelect" onchange="adminTab('tests')">${adminSets.map(x=>`<option>${x}</option>`).join('')}</select></label>${(adminTests[document.querySelector('#adminSetSelect')?.value||adminSets[0]]||[]).map((test,i)=>`<article class="admin-row"><div><b>${test}</b><small>Listening 100 c&#226;u ? Reading 100 c&#226;u</small></div><button class="btn-outline" onclick="adminTab('import')">M&#7903; n&#7897;i dung</button></article>`).join('')}`}else if(tab==='import'){c.innerHTML=`<div class="admin-toolbar"><div><h2>Nh&#7853;p n&#7897;i dung &#273;&#7873;</h2><p>Th&#234;m n&#7897;i dung theo Part, nh&#7853;p tay ho&#7863;c d&#225;n JSON; audio v&#224; h&#236;nh t&#7843;i ri&#234;ng.</p></div></div><div class="import-grid"><label class="admin-label">B&#7897; &#273;&#7873;<select class="admin-select"><option>ETS 2026</option></select></label><label class="admin-label">B&#224;i test<select class="admin-select"><option>Test 01</option></select></label></div><div class="record-toolbar"><div><b>N&#7897;i dung</b><small>M&#7895;i record c&#243; th&#7875; l&#224; m&#7897;t c&#226;u ho&#7863;c m&#7897;t nh&#243;m c&#226;u d&#249;ng chung t&#224;i li&#7879;u.</small></div><button class="btn-outline" onclick="addRecord()">+ Th&#234;m record</button></div><div id="recordList"></div><div class="preview-box"><b>Xem tr&#432;&#7899;c v&#224; ki&#7875;m tra</b><p id="recordSummary">Th&#234;m record &#273;&#7875; b&#7855;t &#273;&#7847;u. M&#7895;i record s&#7869; g&#7855;n r&#245; Part, s&#7889; c&#226;u v&#224; file h&#7885;c li&#7879;u.</p></div><div class="admin-actions"><button class="btn-primary" onclick="saveRecords()">L&#432;u</button></div>`;addRecord()}else{c.innerHTML=`<div class="admin-toolbar"><div><h2>Th&#432; vi&#7879;n media</h2><p>Qu&#7843;n l&#253; audio v&#224; h&#236;nh d&#249;ng trong c&#225;c b&#224;i test.</p></div><button class="btn-outline">T&#7843;i media l&#234;n</button></div><div class="media-empty">Ch&#432;a c&#243; media. File audio v&#224; h&#236;nh s&#7869; hi&#7875;n th&#7883; t&#7841;i &#273;&#226;y sau khi import.</div>`}}function openCreate(kind){let isSet=kind==='set';document.querySelector('#adminModalRoot').innerHTML=`<div class="overlay" onclick="if(event.target===this)closeCreate()"><section class="create-modal"><div class="modal-top"><div><h2>${isSet?'T&#7841;o b&#7897; &#273;&#7873;':'T&#7841;o b&#224;i test'}</h2><p>${isSet?'Nh&#7853;p t&#234;n b&#7897; &#273;&#7873; m&#7899;i.':'Ch&#7885;n b&#7897; &#273;&#7873; v&#224; nh&#7853;p t&#234;n b&#224;i test.'}</p></div><button class="close" onclick="closeCreate()">?</button></div>${isSet?'':`<label class="admin-label">B&#7897; &#273;&#7873;<select class="admin-select" id="createSet">${adminSets.map(x=>`<option>${x}</option>`).join('')}</select></label>`}<label class="admin-label create-name">T&#234;n ${isSet?'b&#7897; &#273;&#7873;':'b&#224;i test'}<input class="admin-input" id="createName" placeholder="${isSet?'V&#237; d&#7909;: ETS 2026':'V&#237; d&#7909;: Test 01'}"></label><div class="admin-actions"><button class="btn-outline" onclick="closeCreate()">H&#7911;y</button><button class="btn-primary" onclick="saveCreate('${kind}')">L&#432;u</button></div></section></div>`}function closeCreate(){document.querySelector('#adminModalRoot').innerHTML=''}function saveCreate(kind){let name=document.querySelector('#createName').value.trim();if(!name)return;let set=document.querySelector('#createSet')?.value;if(kind==='set'){adminSets.push(name)}else{adminTests[set]=adminTests[set]||[];adminTests[set].push(name)}closeCreate();adminTab(kind==='set'?'sets':'tests');showAdminNotice(kind==='set'?'&#272;&#227; t&#7841;o b&#7897; &#273;&#7873;.':'&#272;&#227; t&#7841;o b&#224;i test.')}function addRecord(){let host=document.querySelector('#recordList');if(!host)return;let sequence=[...host.querySelectorAll('.record-number')].reduce((max,node)=>Math.max(max,Number(node.textContent)||0),0)+1;let id=Date.now()+Math.floor(Math.random()*10000);host.insertAdjacentHTML('afterbegin',`<article class="content-record" data-record="${id}" data-created-at="${Date.now()}" data-created-seq="${sequence}"><div class="record-head"><b>N&#7897;i dung <span class="record-number">${sequence}</span></b><button class="record-remove" onclick="this.closest('.content-record').remove();renumberRecords()">X&#243;a</button></div><div class="record-fields"><label><span class="field-label">Part <i class="required-star">*</i></span><select class="admin-select"><option>Part 1</option><option>Part 2</option><option>Part 3</option><option>Part 4</option><option>Part 5</option><option>Part 6</option><option>Part 7</option></select></label><label><span class="field-label">C&#226;u <i class="required-star">*</i></span><input class="admin-input" placeholder="32 ho&#7863;c 32-34"></label><label class="record-wide">Audio<input type="file" accept="audio/*"></label><label class="record-wide">H&#236;nh / t&#224;i li&#7879;u<input type="file" accept="image/*,application/pdf" multiple></label><div class="record-wide entry-mode"><button type="button" class="entry-tab active" onclick="setEntryMode(this,'manual')">Nh&#7853;p tay</button><button type="button" class="entry-tab" onclick="setEntryMode(this,'json')">Nh&#7853;p JSON</button></div><label class="record-wide passage-field">N&#7897;i dung &#273;&#7873; / &#273;o&#7841;n v&#259;n (n&#7871;u c&#243;)<textarea class="admin-input" rows="4" placeholder="D&#225;n email, th&#244;ng b&#225;o, b&#224;i &#273;&#7885;c... ho&#7863;c &#273;&#7875; tr&#7889;ng n&#7871;u kh&#244;ng c&#243;"></textarea></label><div class="manual-entry record-wide"><label><span class="field-label">C&#226;u h&#7887;i v&#224; c&#225;c l&#7921;a ch&#7885;n <i class="required-star">*</i></span><textarea class="admin-input" rows="8" placeholder="32. What kind of work does the man do?&#10;(A) He is a tour guide.&#10;(B) He is a landlord.&#10;(C) He repairs appliances.&#10;(D) He delivers food."></textarea></label><small>D&#225;n theo format: d&#242;ng &#273;&#7847;u l&#224; c&#226;u h&#7887;i, m&#7895;i d&#242;ng sau l&#224; m&#7897;t l&#7921;a ch&#7885;n.</small></div><div class="json-entry record-wide hidden"><label>JSON cho c&#226;u h&#7887;i<textarea class="admin-input json-input" rows="10" placeholder='[{"number":32,"question":"What kind of work does the man do?","choices":{"A":"He is a tour guide.","B":"He is a landlord.","C":"He repairs appliances.","D":"He delivers food."},"correctAnswer":"A","explanation":"Optional"}]'></textarea></label><button type="button" class="btn-outline" onclick="showJsonGuide(this)">Xem format JSON g&#7907;i &#253;</button><pre class="json-guide hidden">[{&#10;  "number": 32,&#10;  "question": "What kind of work does the man do?",&#10;  "choices": {&#10;    "A": "He is a tour guide.",&#10;    "B": "He is a landlord.",&#10;    "C": "He repairs appliances.",&#10;    "D": "He delivers food."&#10;  },&#10;  "correctAnswer": "A",&#10;  "explanation": "Optional"&#10;}]</pre></div><label class="answer-meta"><span class="field-label">&#272;&#225;p &#225;n &#273;&#250;ng <i class="required-star">*</i></span><select class="admin-select"><option>Ch&#432;a ch&#7885;n</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label><label class="answer-meta">Gi&#7843;i th&#237;ch<input class="admin-input" placeholder="C&#243; th&#7875; &#273;&#7875; tr&#7889;ng"></label></div></article>`);renumberRecords();host.firstElementChild?.scrollIntoView({block:'start',behavior:'smooth'})}function setEntryMode(button,mode){let card=button.closest('.content-record');card.querySelectorAll('.entry-tab').forEach(x=>x.classList.toggle('active',x===button));card.querySelector('.manual-entry').classList.toggle('hidden',mode!=='manual');card.querySelector('.json-entry').classList.toggle('hidden',mode!=='json');card.querySelectorAll('.answer-meta').forEach(x=>x.classList.toggle('hidden',mode==='json'))}function showJsonGuide(button){button.nextElementSibling.classList.toggle('hidden')}function renumberRecords(){let host=document.querySelector('#recordList');if(!host)return;[...host.children].sort((a,b)=>Number(b.dataset.createdSeq||0)-Number(a.dataset.createdSeq||0)).forEach(card=>host.appendChild(card))}function previewRecords(){let count=document.querySelectorAll('.content-record').length;document.querySelector('#recordSummary').innerHTML=count+' record(s) &#273;&#227; s&#7861;n s&#224;ng &#273;&#7875; xem tr&#432;&#7899;c.'}function saveRecords(){let records=[...document.querySelectorAll('.content-record')].map(r=>({part:r.querySelector('select').value,question:r.querySelector('input[placeholder^="VD:"]')?.value||'',files:[...r.querySelectorAll('input[type=file]')].flatMap(x=>[...x.files].map(f=>f.name))}));localStorage.setItem('toeicDraftRecords',JSON.stringify(records));showAdminNotice('&#272;&#227; l&#432;u n&#7897;i dung v&#224;o b&#7843;n nh&#225;p tr&#234;n tr&#236;nh duy&#7879;t.')}function showAdminNotice(msg){let n=document.querySelector('#adminNotice');if(!n){n=document.createElement('div');n.id='adminNotice';n.className='admin-notice';document.querySelector('#manageView').prepend(n)}n.innerHTML=msg;setTimeout(()=>n.remove(),2600)}function renderManage(){adminTab('sets',document.querySelector('.admin-tab'))}let adminSetIds = {};
 let adminTestIds = {};
 let activeDbTestId = null;
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[char]));
+}
 
 function adminKey() {
   let key = sessionStorage.getItem('toeicAdminKey');
@@ -100,7 +112,16 @@ async function refreshBackendData() {
     const response = await fetch('/api/sets');
     if (!response.ok) return;
     const rows = await response.json();
-    if (!Array.isArray(rows) || !rows.length) return;
+    if (!Array.isArray(rows)) return;
+    if (!rows.length) {
+      adminSets.splice(0, adminSets.length);
+      adminSetIds = {};
+      adminTestIds = {};
+      adminTests = {};
+      activeSet = 0;
+      renderCatalog();
+      return;
+    }
     adminSets.splice(0, adminSets.length, ...rows.map(row => row.name));
     adminSetIds = Object.fromEntries(rows.map(row => [row.name, row.id]));
     adminTestIds = {};
@@ -124,15 +145,16 @@ function renderCatalog() {
   const setTabs = document.querySelector('#setTabs');
   const cards = document.querySelector('#testCards');
   const setName = adminSets[activeSet];
-  if (!setTabs || !cards || !setName) return;
+  if (!setTabs || !cards) return;
+  if (!setName) { setTabs.innerHTML = ''; cards.innerHTML = ''; return; }
   setTabs.innerHTML = adminSets.map((name, index) =>
-    `<button class="set-tab ${index === activeSet ? 'active' : ''}" onclick="activeSet=${index};renderCatalog()">${name}</button>`
+    `<button class="set-tab ${index === activeSet ? 'active' : ''}" onclick="activeSet=${index};renderCatalog()">${escapeHtml(name)}</button>`
   ).join('');
   const tests = adminTests[setName] || [];
   cards.innerHTML = tests.map((name, index) => {
     const number = Number((name.match(/\d+/) || [index + 1])[0]);
     const id = adminTestIds[setName]?.[name] || '';
-    return `<article class="test-card"><h2>${name}</h2><p>Listening &amp; Reading &middot; 200 c&#226;u</p><div class="test-actions"><button class="btn btn-primary" onclick="openModal(${number},'${id}')">Thi th&#7917;</button><button class="btn btn-disabled" disabled aria-disabled="true">Luy&#7879;n t&#7853;p</button></div></article>`;
+    return `<article class="test-card"><h2>${escapeHtml(name)}</h2><p>Listening &amp; Reading &middot; 200 c&#226;u</p><div class="test-actions"><button class="btn btn-primary" onclick="openModal(${number},'${id}')">Thi th&#7917;</button><button class="btn btn-disabled" disabled aria-disabled="true">Luy&#7879;n t&#7853;p</button></div></article>`;
   }).join('');
 }
 
@@ -144,15 +166,15 @@ async function adminTab(tab, button, requestedTestId) {
   if (!content) return;
 
   if (tab === 'sets') {
-    content.innerHTML = `<div class="admin-toolbar"><div><h2>B&#7897; &#273;&#7873;</h2><p>T&#7841;o v&#224; qu&#7843;n l&#253; c&#225;c b&#7897; &#273;&#7873; trong Neon.</p></div><button class="btn-outline" onclick="openCreate('set')">+ T&#7841;o b&#7897; &#273;&#7873;</button></div>${adminSets.map(name => `<article class="admin-row"><div><b>${name}</b><small>${(adminTests[name] || []).length} b&#224;i test</small></div><button class="btn-outline" onclick="adminTab('tests')">B&#224;i test</button></article>`).join('')}`;
+    content.innerHTML = `<div class="admin-toolbar"><div><h2>B&#7897; &#273;&#7873;</h2><p>T&#7841;o v&#224; qu&#7843;n l&#253; c&#225;c b&#7897; &#273;&#7873; trong Neon.</p></div><button class="btn-outline" onclick="openCreate('set')">+ T&#7841;o b&#7897; &#273;&#7873;</button></div>${adminSets.map(name => { const id = adminSetIds[name] || ''; const safeName = escapeHtml(name); return `<article class="admin-row"><div><b>${safeName}</b><small>${(adminTests[name] || []).length} b&#224;i test</small></div><div class="admin-row-actions"><button class="btn-outline" onclick="adminTab('tests')">B&#224;i test</button><button class="btn-outline" data-name="${safeName}" onclick="editEntity('set','${id}',this)">S&#7917;a</button><button class="btn-danger" data-name="${safeName}" onclick="confirmDelete('set','${id}',this.dataset.name)">X&#243;a</button></div></article>`; }).join('')}`;
     return;
   }
 
   if (tab === 'tests') {
     const selectedSet = document.querySelector('#adminSetSelect')?.value || adminSets[0] || '';
-    const options = adminSets.map(name => `<option ${name === selectedSet ? 'selected' : ''}>${name}</option>`).join('');
+    const options = adminSets.map(name => `<option ${name === selectedSet ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
     const tests = adminTests[selectedSet] || [];
-    content.innerHTML = `<div class="admin-toolbar"><div><h2>B&#224;i test</h2><p>T&#7841;o Test 01, Test 02 trong b&#7897; &#273;&#7873; &#273;&#227; ch&#7885;n.</p></div><button class="btn-outline" onclick="openCreate('test')">+ T&#7841;o b&#224;i test</button></div><label class="admin-label">B&#7897; &#273;&#7873;<select class="admin-select" id="adminSetSelect" onchange="adminTab('tests')">${options}</select></label>${tests.map(name => { const id = adminTestIds[selectedSet]?.[name] || ''; return `<article class="admin-row"><div><b>${name}</b><small>Listening 100 c&#226;u &middot; Reading 100 c&#226;u</small></div><button class="btn-outline" onclick="adminTab('import',null,'${id}')">M&#7903; n&#7897;i dung</button></article>`; }).join('')}`;
+    content.innerHTML = `<div class="admin-toolbar"><div><h2>B&#224;i test</h2><p>T&#7841;o Test 01, Test 02 trong b&#7897; &#273;&#7873; &#273;&#227; ch&#7885;n.</p></div><button class="btn-outline" onclick="openCreate('test')">+ T&#7841;o b&#224;i test</button></div><label class="admin-label">B&#7897; &#273;&#7873;<select class="admin-select" id="adminSetSelect" onchange="adminTab('tests')">${options}</select></label>${tests.map(name => { const id = adminTestIds[selectedSet]?.[name] || ''; const safeName = escapeHtml(name); return `<article class="admin-row"><div><b>${safeName}</b><small>Listening 100 c&#226;u &middot; Reading 100 c&#226;u</small></div><div class="admin-row-actions"><button class="btn-outline" onclick="adminTab('import',null,'${id}')">M&#7903; n&#7897;i dung</button><button class="btn-outline" data-name="${safeName}" data-parent="${escapeHtml(selectedSet)}" onclick="editEntity('test','${id}',this)">S&#7917;a</button><button class="btn-danger" data-name="${safeName}" onclick="confirmDelete('test','${id}',this.dataset.name)">X&#243;a</button></div></article>`; }).join('')}`;
     return;
   }
 
@@ -160,10 +182,51 @@ async function adminTab(tab, button, requestedTestId) {
     const selectedSet = Object.keys(adminTestIds).find(name => Object.values(adminTestIds[name] || {}).includes(activeDbTestId)) || adminSets[0] || '';
     const tests = adminTests[selectedSet] || [];
     if (!activeDbTestId) activeDbTestId = adminTestIds[selectedSet]?.[tests[0]] || null;
-    const setOptions = adminSets.map(name => `<option ${name === selectedSet ? 'selected' : ''}>${name}</option>`).join('');
-    const testOptions = tests.map(name => `<option value="${adminTestIds[selectedSet]?.[name] || ''}" ${adminTestIds[selectedSet]?.[name] === activeDbTestId ? 'selected' : ''}>${name}</option>`).join('');
+    const setOptions = adminSets.map(name => `<option ${name === selectedSet ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
+    const testOptions = tests.map(name => `<option value="${adminTestIds[selectedSet]?.[name] || ''}" ${adminTestIds[selectedSet]?.[name] === activeDbTestId ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
     content.innerHTML = `<div class="admin-toolbar"><div><h2>Nh&#7853;p n&#7897;i dung &#273;&#7873;</h2><p>Th&#234;m record theo Part; nh&#7853;p tay ho&#7863;c d&#225;n JSON.</p></div></div><div class="import-grid"><label class="admin-label">B&#7897; &#273;&#7873;<select class="admin-select" id="importSet" onchange="changeImportSet()">${setOptions}</select></label><label class="admin-label">B&#224;i test<select class="admin-select" id="importTest" onchange="activeDbTestId=this.value;loadSavedRecords()">${testOptions}</select></label></div><div class="record-toolbar"><div><b>N&#7897;i dung</b><small>M&#7895;i record c&#243; th&#7875; l&#224; m&#7897;t c&#226;u ho&#7863;c m&#7897;t nh&#243;m c&#226;u d&#249;ng chung h&#7885;c li&#7879;u.</small></div><button class="btn-outline" onclick="addRecord()">+ Th&#234;m record</button></div><div id="recordList"></div><div class="preview-box"><b>Xem tr&#432;&#7899;c v&#224; ki&#7875;m tra</b><p id="recordSummary">N&#7897;i dung s&#7869; &#273;&#432;&#7907;c l&#432;u v&#224;o database khi b&#7845;m L&#432;u.</p></div><div class="admin-actions"><button class="btn-primary" onclick="saveRecords()">L&#432;u</button></div>`;
     await loadSavedRecords();
+  }
+}
+
+function editEntity(kind, id, trigger) {
+  openCreate(kind, {
+    id,
+    name: trigger.dataset.name || '',
+    setName: trigger.dataset.parent || '',
+  });
+}
+
+function openCreate(kind, entity = null) {
+  const isSet = kind === 'set';
+  const editing = Boolean(entity?.id);
+  const setName = entity?.setName || adminSets[0] || '';
+  const setOptions = adminSets.map(name => `<option ${name === setName ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
+  const title = editing ? (isSet ? 'S&#7917;a b&#7897; &#273;&#7873;' : 'S&#7917;a b&#224;i test') : (isSet ? 'T&#7841;o b&#7897; &#273;&#7873;' : 'T&#7841;o b&#224;i test');
+  const fieldName = isSet ? 'b&#7897; &#273;&#7873;' : 'b&#224;i test';
+  const placeholder = isSet ? 'V&#237; d&#7909;: ETS 2026' : 'V&#237; d&#7909;: Test 01';
+  document.querySelector('#adminModalRoot').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeCreate()"><section class="create-modal"><div class="modal-top"><div><h2>${title}</h2><p>${editing ? 'C&#7853;p nh&#7853;t t&#234;n v&#224; th&#244;ng tin.' : 'Nh&#7853;p th&#244;ng tin m&#7899;i.'}</p></div><button class="close" aria-label="&#272;&#243;ng" onclick="closeCreate()">&times;</button></div>${isSet ? '' : `<label class="admin-label">B&#7897; &#273;&#7873;<select class="admin-select" id="createSet">${setOptions}</select></label>`}<label class="admin-label create-name">T&#234;n ${fieldName}<input class="admin-input" id="createName" value="${escapeHtml(entity?.name || '')}" placeholder="${placeholder}"></label><div class="admin-actions"><button class="btn-outline" onclick="closeCreate()">H&#7911;y</button><button class="btn-primary" onclick="saveCreate('${kind}','${entity?.id || ''}')">L&#432;u</button></div></section></div>`;
+  document.querySelector('#createName')?.focus();
+}
+
+function confirmDelete(kind, id, name) {
+  const isSet = kind === 'set';
+  const title = isSet ? 'X&#243;a b&#7897; &#273;&#7873;?' : 'X&#243;a b&#224;i test?';
+  const detail = isSet
+    ? 'X&#243;a b&#7897; &#273;&#7873; n&#224;y s&#7869; x&#243;a t&#7845;t c&#7843; b&#224;i test v&#224; n&#7897;i dung b&#234;n trong.'
+    : 'X&#243;a b&#224;i test n&#224;y s&#7869; x&#243;a to&#224;n b&#7897; n&#7897;i dung c&#226;u h&#7887;i c&#7911;a test.';
+  document.querySelector('#adminModalRoot').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeCreate()"><section class="create-modal"><div class="modal-top"><div><h2>${title}</h2><p>${escapeHtml(name)}</p></div><button class="close" aria-label="&#272;&#243;ng" onclick="closeCreate()">&times;</button></div><p class="delete-warning">${detail}</p><div class="admin-actions"><button class="btn-outline" onclick="closeCreate()">H&#7911;y</button><button class="btn-danger" onclick="deleteEntity('${kind}','${id}')">X&#243;a</button></div></section></div>`;
+}
+
+async function deleteEntity(kind, id) {
+  try {
+    await adminRequest(kind === 'set' ? '/api/sets' : '/api/tests', { id }, 'DELETE');
+    closeCreate();
+    await refreshBackendData();
+    adminTab(kind === 'set' ? 'sets' : 'tests');
+    showAdminNotice('&#272;&#227; x&#243;a th&#224;nh c&#244;ng.');
+  } catch (error) {
+    showAdminNotice(error.message);
   }
 }
 
@@ -206,17 +269,22 @@ async function loadSavedRecords() {
   }
 }
 
-async function saveCreate(kind) {
+async function saveCreate(kind, id = '') {
   const name = document.querySelector('#createName')?.value.trim();
   if (!name) return;
   try {
     const setName = document.querySelector('#createSet')?.value;
-    if (kind === 'set') await adminRequest('/api/sets', { name });
-    else await adminRequest('/api/tests', { setId: adminSetIds[setName], name });
+    const body = kind === 'set' ? { name } : { setId: adminSetIds[setName], name };
+    if (id) body.id = id;
+    await adminRequest(kind === 'set' ? '/api/sets' : '/api/tests', body, id ? 'PATCH' : 'POST');
     closeCreate();
     await refreshBackendData();
+    if (kind === 'test') {
+      const setSelect = document.querySelector('#adminSetSelect');
+      if (setSelect) setSelect.value = setName;
+    }
     adminTab(kind === 'set' ? 'sets' : 'tests');
-    showAdminNotice('Saved to database.');
+    showAdminNotice(id ? '&#272;&#227; c&#7853;p nh&#7853;t th&#224;nh c&#244;ng.' : '&#272;&#227; l&#432;u v&#224;o c&#417; s&#7903; d&#7919; li&#7879;u.');
   } catch (error) {
     showAdminNotice(error.message);
   }
@@ -264,7 +332,7 @@ async function saveRecords() {
 }
 
 async function renderManage() {
-  adminTab('sets', document.querySelector('.admin-tab'));
+      adminTab('sets', document.querySelector('.admin-tab'));
   await refreshBackendData();
   adminTab('sets', document.querySelector('.admin-tab'));
 }function renderExam(){

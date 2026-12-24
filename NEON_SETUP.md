@@ -15,8 +15,12 @@ The Neon integration should provide `DATABASE_URL` or `POSTGRES_URL` to the proj
 - `GET /api/health` checks the database connection.
 - `GET /api/sets` lists exam sets.
 - `POST /api/sets` creates an exam set (admin key required).
+- `PATCH /api/sets` renames an exam set (admin key required).
+- `DELETE /api/sets` deletes an exam set and its tests/content (admin key required).
 - `GET /api/tests?setId=<uuid>` lists tests in one set.
 - `POST /api/tests` creates a test (admin key required).
+- `PATCH /api/tests` edits a test name or moves it to another set (admin key required).
+- `DELETE /api/tests` deletes a test and its content records (admin key required).
 - `GET /api/content?testId=<uuid>` lists records for one test (admin key required; includes answer keys).
 - `POST /api/content` replaces the selected test's content records (admin key required).
 
