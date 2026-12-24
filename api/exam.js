@@ -74,7 +74,7 @@ function normalizeRecord(record) {
 
   return items.map(item => ({
     part: Number(record.part),
-    groupId: record.id,
+    groupId: payload.screenMode === 'separate' ? `${record.id}-${item.number}` : record.id,
     groupRange: String(record.questionRange || item.number),
     questionRange: String(record.questionRange || item.number),
     number: item.number,
