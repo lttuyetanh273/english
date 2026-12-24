@@ -401,6 +401,13 @@ async function saveRecords() {
         documentAssets.push(await uploadFileToBlob(file, 'document'));
         uploadedMediaCount += 1;
       }
+      // The file picker keeps its selection after upload. Clear it so a later
+      // save does not upload the same local file again; persisted assets remain
+      // in the card dataset and are still included in the record payload.
+      fileInputs.forEach(input => { input.value = ''; });
+      const uniqueAssets = assets => [...new Map(assets.map(asset => [asset.pathname || `${asset.name}:${asset.size}`, asset])).values()];
+      audioAssets = uniqueAssets(audioAssets);
+      documentAssets = uniqueAssets(documentAssets);
       card.dataset.audioAssets = JSON.stringify(audioAssets);
       card.dataset.documentAssets = JSON.stringify(documentAssets);
       card.querySelectorAll('input[type="file"]').forEach(updateRecordMediaStatus);

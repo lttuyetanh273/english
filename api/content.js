@@ -24,12 +24,8 @@ module.exports = async function handler(req, res) {
       if (!requireAdmin(req, res)) return;
       const testId = req.body?.testId;
       const records = req.body?.records;
-      const deletedIds = req.body?.deletedIds || [];
       if (!testId || !Array.isArray(records) || records.length > 200) {
         return sendJson(res, 400, { error: 'A test and up to 200 content records are required.' });
-      }
-      if (!Array.isArray(deletedIds) || deletedIds.some(id => !UUID.test(id || ''))) {
-        return sendJson(res, 400, { error: 'Deleted record ids are invalid.' });
       }
 
       const normalized = records.map((record, index) => {
@@ -47,36 +43,20 @@ module.exports = async function handler(req, res) {
         };
       });
 
-      await sql`
-        WITH incoming AS (
-          SELECT id, part, question_range, payload, sort_order
-          FROM jsonb_to_recordset(${JSON.stringify(normalized)}::jsonb)
-            AS row_data(id uuid, part smallint, question_range text, payload jsonb, sort_order integer)
-        ), deleted AS (
-          DELETE FROM content_records
-          WHERE test_id = ${testId}::uuid
-            AND id IN (SELECT value::uuid FROM jsonb_array_elements_text(${JSON.stringify(deletedIds)}::jsonb))
-          RETURNING id
-        ), updated AS (
-          UPDATE content_records AS existing
-          SET part = incoming.part,
-              question_range = incoming.question_range,
-              payload = incoming.payload,
-              sort_order = incoming.sort_order
-          FROM incoming
-          WHERE incoming.id = existing.id AND existing.test_id = ${testId}::uuid
-          RETURNING existing.id
-        ), inserted AS (
-          INSERT INTO content_records (test_id, part, question_range, payload, sort_order)
-          SELECT ${testId}::uuid, part, question_range, payload, sort_order
-          FROM incoming
-          WHERE id IS NULL
-          RETURNING id
-        )
-        SELECT (SELECT count(*) FROM updated)::int AS updated,
-          (SELECT count(*) FROM inserted)::int AS inserted,
-          (SELECT count(*) FROM deleted)::int AS deleted
-      `;
+      // Saving content must only insert new rows or update rows whose IDs are
+      // explicitly present. Deletion is intentionally not part of this path.
+      const existing = normalized.filter(record => record.id);
+      const additions = normalized.filter(record => !record.id);
+      for (const record of existing) {
+        await sql`UPDATE content_records SET part=${record.part}, question_range=${record.question_range},
+          payload=${JSON.stringify(record.payload)}::jsonb, sort_order=${record.sort_order}
+          WHERE id=${record.id}::uuid AND test_id=${testId}::uuid`;
+      }
+      for (const record of additions) {
+        await sql`INSERT INTO content_records (test_id, part, question_range, payload, sort_order)
+          VALUES (${testId}::uuid, ${record.part}, ${record.question_range},
+            ${JSON.stringify(record.payload)}::jsonb, ${record.sort_order})`;
+      }
 
       return sendJson(res, 200, { saved: normalized.length });
     }
