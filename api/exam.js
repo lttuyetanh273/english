@@ -137,7 +137,7 @@ module.exports = async function handler(req, res) {
       const parts = Array.isArray(req.body?.parts) ? req.body.parts.map(Number) : [];
       const questions = (await readQuestions(sql, testId))
         .filter(question => !parts.length || parts.includes(question.part));
-      const review = questions.filter(question => question.correctIndex >= 0).map(question => {
+      const review = await Promise.all(questions.filter(question => question.correctIndex >= 0).map(async question => {
         const selected = letterIndex(submitted[question.number]);
         return {
           number: question.number,
@@ -154,9 +154,12 @@ module.exports = async function handler(req, res) {
           groupId: question.groupId,
           groupRange: question.groupRange,
           passage: question.passage,
+          documents: await Promise.all(question.documents.map(async asset => ({
+            ...asset,
+            url: await signedMediaUrl(asset.pathname),
+          }))),
         };
-      });
-      return sendJson(res, 200, {
+      }));      return sendJson(res, 200, {
         score: review.filter(item => item.isCorrect).length,
         total: questions.length,
         graded: review.length,
