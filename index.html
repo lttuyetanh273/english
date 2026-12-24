@@ -280,34 +280,8 @@ async function loadSavedRecords() {
   if (!host) return;
   deletedRecordIds = [];
   host.innerHTML = '';
-  if (!activeDbTestId) { addRecord(); return; }
-  try {
-    const records = await adminRequest(`/api/content?testId=${encodeURIComponent(activeDbTestId)}`, undefined, 'GET');
-    if (!records.length) { addRecord(); return; }
-    for (const row of records.slice().reverse()) {
-      addRecord();
-      const card = host.firstElementChild;
-      card.dataset.dbId = row.id;
-      card.dataset.persistence = 'existing';
-      const labels = card.querySelectorAll('.record-fields > label');
-      labels[0].querySelector('select').value = `Part ${row.part}`;
-      labels[1].querySelector('input').value = row.questionRange || '';
-      const payload = row.payload || {};
-      card.querySelector('.passage-field textarea').value = payload.passage || '';
-      card.querySelector('.manual-entry textarea').value = payload.manualContent || '';
-      card.querySelector('.json-input').value = payload.jsonText || '';
-      card.querySelector('.answer-meta select').value = payload.answerKey || '';
-      card.querySelector('.answer-meta textarea').value = payload.explanation || '';
-      card.dataset.audioAssets = JSON.stringify(Array.isArray(payload.audioAssets) ? payload.audioAssets : []);
-      card.dataset.documentAssets = JSON.stringify(Array.isArray(payload.documentAssets) ? payload.documentAssets : []);
-      card.querySelectorAll('input[type="file"]').forEach(updateRecordMediaStatus);
-      if (payload.mode === 'json') setEntryMode(card.querySelector('.entry-tab:nth-child(2)'), 'json');
-    }
-  } catch (error) {
-    host.innerHTML = '';
-    addRecord();
-    showAdminNotice(error.message);
-  }
+  // This screen is create-only for now: never hydrate saved DB rows into the editor.
+  addRecord();
 }
 
 async function saveCreate(kind, id = '') {
