@@ -27,7 +27,6 @@ function parseManual(text, startNumber) {
     if (!current) return;
     current.question = current.question.trim();
     current.choices = LETTERS.map(letter => current.choices[letter] || '');
-    while (current.choices.length && !current.choices[current.choices.length - 1]) current.choices.pop();
     if (current.question || current.choices.some(Boolean)) items.push(current);
   };
 
@@ -72,20 +71,7 @@ function normalizeRecord(record) {
       explanation: String(item.explanation ?? payload.explanation ?? ''),
     }))
     : parseManual(payload.manualContent, rangeStart).map(item => {
-      let explanation = String(payload.explanation || '');
-      if (!item.choices.some(Boolean) && explanation) {
-        const explanationChoices = {};
-        for (const line of explanation.split(/\r?\n/)) {
-          const trimmed = line.trim();
-          const match = trimmed.match(/^\(([A-D])\)\s*(.*)$/i) || trimmed.match(/^([A-D])[.)]\s*(.*)$/i);
-          if (match && match[2]) explanationChoices[match[1].toUpperCase()] = match[2].trim();
-        }
-        if (Object.keys(explanationChoices).length) {
-          item.choices = LETTERS.map(letter => explanationChoices[letter] || '');
-          explanation = '';
-        }
-      }
-      return { ...item, answer: payload.answerKey, explanation };
+      return { ...item, answer: payload.answerKey, explanation: String(payload.explanation || '') };
     });
 
   return items.map(item => ({
