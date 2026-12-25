@@ -66,7 +66,7 @@
 .review-user small,.review-correct small{font-size:12px;font-weight:750;letter-spacing:.03em}
 .review-user strong,.review-correct strong{font-size:16px;line-height:1.45}
 @media(max-width:600px){.review-answers{grid-template-columns:1fr}.wrong-item{padding:14px}}
-</style><style>.screen-mode-toggle{display:flex!important;align-items:center;justify-content:flex-start;gap:10px;cursor:pointer;color:#34445c;font-size:15px;font-weight:600;line-height:1.4}.screen-mode-toggle input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:#2862e8}.screen-mode-toggle span{display:block}</style><style>/* Keep exam panes fixed and independently scrollable without visible scrollbars. */.exam{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}.exam-header{flex:0 0 78px}.exam-body{flex:1;min-height:0;overflow:hidden}.exam-body>.stimulus,.exam-body>.questions-pane{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}.exam-body>.stimulus::-webkit-scrollbar,.exam-body>.questions-pane::-webkit-scrollbar{display:none;width:0;height:0}.exam-footer{flex:0 0 auto}@media(max-width:700px){.exam-header{flex:0 0 auto}.exam-body{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.exam-body>.stimulus{min-height:0}.exam-body>.questions-pane{min-height:0}}</style><style>.exam-body .stimulus-image,.exam-body .stimulus-document{order:1}.exam-body .stimulus-audio{order:2}.exam-body .stimulus-text{order:3}</style><style>.review-image{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:12px auto;border-radius:12px}</style></head>
+</style><style>.screen-mode-toggle{display:flex!important;align-items:center;justify-content:flex-start;gap:10px;cursor:pointer;color:#34445c;font-size:15px;font-weight:600;line-height:1.4}.screen-mode-toggle input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:0;accent-color:#2862e8}.screen-mode-toggle span{display:block}</style><style>/* Keep exam panes fixed and independently scrollable without visible scrollbars. */.exam{height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden}.exam-header{flex:0 0 78px}.exam-body{flex:1;min-height:0;overflow:hidden}.exam-body>.stimulus,.exam-body>.questions-pane{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}.exam-body>.stimulus::-webkit-scrollbar,.exam-body>.questions-pane::-webkit-scrollbar{display:none;width:0;height:0}.exam-footer{flex:0 0 auto}@media(max-width:700px){.exam-header{flex:0 0 auto}.exam-body{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.exam-body>.stimulus{min-height:0}.exam-body>.questions-pane{min-height:0}}</style><style>.exam-body .stimulus-image,.exam-body .stimulus-document{order:2}.exam-body .stimulus-audio{order:1}.exam-body .stimulus-text{order:3}</style><style>.review-image{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:12px auto;border-radius:12px}</style><style>#examView:not(.hidden){position:fixed;inset:0;z-index:20;height:100vh;height:100dvh;background:#fff}.doc-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}.doc-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#fff;cursor:grab}.doc-item.dragging{opacity:.4}.doc-item img{width:48px;height:48px;object-fit:cover;border-radius:6px}.doc-item span{flex:1;overflow-wrap:anywhere}.doc-item button{border:1px solid var(--border);border-radius:8px;background:#fff;padding:5px 10px;cursor:pointer}</style></head>
 <body>
 <header class="topbar"><div class="logo">toeic<span>practice</span></div><nav class="nav"><button class="active" onclick="showView('practice',this)">Luy&#7879;n &#273;&#7873;</button><button onclick="showView('manage',this)">Qu&#7843;n l&#253;</button></nav></header>
 <main id="catalogView" class="container"><h1 class="page-heading">Thư viện đề thi</h1><p class="subheading">Chọn bộ đề và bài test bạn muốn thực hiện.</p><div id="setTabs" class="set-tabs"></div><div id="testCards" class="tests"></div></main>
@@ -330,9 +330,64 @@ async function uploadFileToBlob(file, category) {
   } finally { clearTimeout(timeout); }
 }
 
+// Images / documents of one record, in the order they will be shown in the exam.
+function documentItems(card) {
+  card.documentItems ||= JSON.parse(card.dataset.documentAssets || '[]').map(asset => ({ asset }));
+  return card.documentItems;
+}
+
+function renderDocumentList(card, input) {
+  const items = documentItems(card);
+  const label = input.closest('label');
+  let list = label.nextElementSibling;
+  if (!list?.classList.contains('doc-list')) {
+    list = document.createElement('div');
+    list.className = 'doc-list record-wide';
+    label.after(list);
+  }
+  list.innerHTML = '';
+  label.querySelector('.media-file-status').textContent = items.length
+    ? `${items.length} file - k\u00e9o th\u1ea3 \u0111\u1ec3 s\u1eafp x\u1ebfp th\u1ee9 t\u1ef1` : 'No file selected';
+  const move = (from, to) => {
+    if (to < 0 || to >= items.length || from === to) return;
+    items.splice(to, 0, ...items.splice(from, 1));
+    renderDocumentList(card, input);
+  };
+  items.forEach((item, index) => {
+    const row = document.createElement('div');
+    row.className = 'doc-item';
+    row.draggable = true;
+    const name = item.file?.name || item.asset.name;
+    if (item.file?.type.startsWith('image/')) {
+      const image = document.createElement('img');
+      item.preview ||= URL.createObjectURL(item.file);
+      image.src = item.preview; image.alt = ''; image.draggable = false;
+      row.append(image);
+    }
+    const text = document.createElement('span');
+    text.textContent = `\u2630  ${index + 1}. ${name}`;
+    row.append(text);
+    for (const [symbol, action] of [['\u2191', () => move(index, index - 1)], ['\u2193', () => move(index, index + 1)], ['\u00d7', () => { items.splice(index, 1); renderDocumentList(card, input); }]]) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.textContent = symbol; button.onclick = action;
+      row.append(button);
+    }
+    row.ondragstart = event => { card.dragIndex = index; row.classList.add('dragging'); event.dataTransfer.setData('text/plain', String(index)); };
+    row.ondragend = () => { card.dragIndex = null; row.classList.remove('dragging'); };
+    row.ondragover = event => { if (card.dragIndex != null) event.preventDefault(); };
+    row.ondrop = event => { event.preventDefault(); const from = card.dragIndex; card.dragIndex = null; if (from != null) move(from, index); };
+    list.append(row);
+  });
+}
+
 function updateRecordMediaStatus(input) {
   const card = input.closest('.content-record');
   const index = [...card.querySelectorAll('input[type="file"]')].indexOf(input);
+  if (index === 1) {
+    documentItems(card).push(...[...input.files].map(file => ({ file })));
+    input.value = '';
+    return renderDocumentList(card, input);
+  }
   const kind = index === 0 ? 'audio' : 'document';
   const stored = JSON.parse(card.dataset[`${kind}Assets`] || '[]');
   const selected = [...input.files].map(file => file.name);
@@ -371,11 +426,14 @@ async function saveRecords() {
         audioAssets.push(await uploadFileToBlob(file, 'audio'));
         uploadedMediaCount += 1;
       }
-      for (const file of fileInputs[1].files) {
-        showAdminNotice(`Uploading ${file.name}...`);
-        documentAssets.push(await uploadFileToBlob(file, 'document'));
+      for (const item of documentItems(card)) {
+        if (item.asset) continue;
+        showAdminNotice(`Uploading ${item.file.name}...`);
+        item.asset = await uploadFileToBlob(item.file, 'document');
+        item.file = null;
         uploadedMediaCount += 1;
       }
+      documentAssets = documentItems(card).map(item => item.asset);
       // The file picker keeps its selection after upload. Clear it so a later
       // save does not upload the same local file again; persisted assets remain
       // in the card dataset and are still included in the record payload.
