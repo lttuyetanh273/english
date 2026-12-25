@@ -124,6 +124,7 @@ async function adminRequest(url, body, method = 'POST') {
     throw error;
   } finally { clearTimeout(timeout); }
   const result = await response.json().catch(() => ({}));
+  if (response.status === 401) sessionStorage.removeItem('toeicAdminKey');
   if (!response.ok) throw new Error(result.error || 'Could not save data.');
   return result;
 }
